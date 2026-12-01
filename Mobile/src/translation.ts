@@ -4,7 +4,7 @@ import { readSse } from './sse.ts';
 
 export type Patch = { xPct: number; yPct: number; wPct: number; hPct: number; url: string };
 function validPatches(value: unknown): value is Patch[] {
-  return Array.isArray(value) && value.every((patch) => patch && typeof patch.url === 'string' && !!patch.url && ['xPct', 'yPct', 'wPct', 'hPct'].every((key) => typeof patch[key] === 'number' && Number.isFinite(patch[key]) && patch[key] >= 0 && patch[key] <= 100));
+  return Array.isArray(value) && value.every((patch) => patch && typeof patch.url === 'string' && !!patch.url && ['xPct', 'yPct', 'wPct', 'hPct'].every((key) => typeof patch[key] === 'number' && Number.isFinite(patch[key]) && patch[key] >= 0 && patch[key] <= 1));
 }
 export type TranslationState = { status: 'idle' | 'running' | 'completed' | 'interrupted' | 'failed'; patches: Record<number, Patch[]>; error: string | null; requestedPages?: number[]; failedPages?: Record<number, string>; stage?: { pageIndex: number; stage: string } };
 export function translationProgress(state: TranslationState) {

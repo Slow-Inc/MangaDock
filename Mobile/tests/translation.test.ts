@@ -5,7 +5,7 @@ import { createTranslation, translationProgress } from '../src/translation.ts';
 
 const chapter = { id: 'chapter-1', chapterNumber: '1', title: 'Original', translatedLanguage: 'ja' };
 const pages = ['https://images.example.test/1.jpg', 'https://images.example.test/2.jpg'];
-const patches = [{ xPct: 10, yPct: 20, wPct: 30, hPct: 15, url: '/img-cache/patches/test.png' }];
+const patches = [{ xPct: 0.1, yPct: 0.2, wPct: 0.3, hPct: 0.15, url: '/img-cache/patches/test.png' }];
 test('failed page and chapter requests mark only the requested unresolved pages as failed', async () => {
   const fetch: typeof globalThis.fetch = async (input) => String(input).includes('translate-patches') ? new Response(null, { status: 503 }) : Response.json({ pages });
   const reader = createReader({ apiOrigin: 'https://api.example.test', deviceId: 'native', fetch });
@@ -94,6 +94,17 @@ test('leaving the Reader stops a page translation and discards a late external r
 
 test('a malformed page translation cannot be marked successful', async () => {
   const fetch: typeof globalThis.fetch = async (input) => Response.json(String(input).includes('translate-patches') ? {} : { pages });
+  const reader = createReader({ apiOrigin: 'https://api.example.test', deviceId: 'mdock_native_test', fetch });
+  await reader.open('manga-1', chapter);
+  const translation = createTranslation({ reader, apiOrigin: 'https://api.example.test', deviceId: 'mdock_native_test', fetch });
+  await translation.translatePage(0, 'th');
+  assert.equal(translation.snapshot().status, 'failed');
+  assert.deepEqual(translation.snapshot().patches, {});
+});
+
+test('Patch geometry outside 0–1 fractions is rejected instead of rendered oversized', async () => {
+  const percent = [{ xPct: 10, yPct: 20, wPct: 30, hPct: 15, url: '/img-cache/patches/test.png' }];
+  const fetch: typeof globalThis.fetch = async (input) => Response.json(String(input).includes('translate-patches') ? { patches: percent } : { pages });
   const reader = createReader({ apiOrigin: 'https://api.example.test', deviceId: 'mdock_native_test', fetch });
   await reader.open('manga-1', chapter);
   const translation = createTranslation({ reader, apiOrigin: 'https://api.example.test', deviceId: 'mdock_native_test', fetch });

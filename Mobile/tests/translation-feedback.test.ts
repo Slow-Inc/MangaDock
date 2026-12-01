@@ -49,3 +49,38 @@ test("native translation quality votes use one-based pages and toggle off only a
   assert.equal(feedback.snapshot().vote, null);
   feedback.dispose();
 });
+
+test("a page with no vote yet loads as no vote, not a parse error (NestJS answers a null result with an empty 200 body)", async () => {
+  const auth = fixture({
+    externalFetch: async () => new Response("", { status: 200 }),
+  });
+  await auth.app.signIn("reader@example.test", "correct-test-password");
+  const feedback = createTranslationFeedback({
+    apiOrigin: "https://api.example.test",
+    deviceId: "mdock_native_test",
+    fetch: auth.fetch,
+    session: auth.app,
+  });
+  await feedback.select({ mangaId: "manga-1", chapterId: "chapter-1", pageNumber: 3 });
+  assert.equal(feedback.snapshot().error, null);
+  assert.equal(feedback.snapshot().vote, null);
+  assert.equal(feedback.snapshot().loading, false);
+  feedback.dispose();
+});
+
+test("a malformed vote body shows the service-data message, not raw parser text", async () => {
+  const auth = fixture({
+    externalFetch: async () => new Response("{not json", { status: 200 }),
+  });
+  await auth.app.signIn("reader@example.test", "correct-test-password");
+  const feedback = createTranslationFeedback({
+    apiOrigin: "https://api.example.test",
+    deviceId: "mdock_native_test",
+    fetch: auth.fetch,
+    session: auth.app,
+  });
+  await feedback.select({ mangaId: "manga-1", chapterId: "chapter-1", pageNumber: 3 });
+  assert.equal(feedback.snapshot().error, "ข้อมูลจากบริการไม่ถูกต้อง กรุณาลองอีกครั้ง");
+  assert.equal(feedback.snapshot().loading, false);
+  feedback.dispose();
+});

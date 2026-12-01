@@ -39,9 +39,9 @@ test('reader zoom is bounded and overlay geometry scales with the displayed imag
   assert.equal(viewer.snapshot().zoom, 3);
   viewer.setZoom(0.1);
   assert.equal(viewer.snapshot().zoom, 1);
-  assert.deepEqual(viewer.patchRect({ xPct: 10, yPct: 20, wPct: 30, hPct: 15 }, 300, 600), { left: 30, top: 120, width: 90, height: 90 });
+  assert.deepEqual(viewer.patchRect({ xPct: 0.1, yPct: 0.2, wPct: 0.3, hPct: 0.15 }, 300, 600), { left: 30, top: 120, width: 90, height: 90 });
   viewer.setZoom(2);
-  assert.deepEqual(viewer.patchRect({ xPct: 10, yPct: 20, wPct: 30, hPct: 15 }, 600, 1200), { left: 60, top: 240, width: 180, height: 180 });
+  assert.deepEqual(viewer.patchRect({ xPct: 0.1, yPct: 0.2, wPct: 0.3, hPct: 0.15 }, 600, 1200), { left: 60, top: 240, width: 180, height: 180 });
 });
 
 test('a very tall chapter page becomes current when it covers the Reader viewport', () => {
