@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { contentRatingBadge, createContentLevel } from "../src/content-level.ts";
 import { createCatalog } from "../src/catalog.ts";
+import { createDiscovery } from "../src/discovery.ts";
 
 function fakeSession(uid: string | null, token = "tok-1") {
   let account = uid ? { uid } : null;
@@ -97,4 +98,34 @@ test("catalog search passes status, adult=only, and Bearer token when signed in"
   assert.match(requests[0].url, /status=completed/);
   assert.match(requests[0].url, /adult=only/);
   assert.equal(requests[0].auth, "Bearer jwt-secret");
+});
+
+test("discovery attaches Bearer token on home, browse, and related when signed in", async () => {
+  const session = fakeSession("u1", "jwt-disc");
+  const authHeaders: Array<string | null> = [];
+  const discovery = createDiscovery({
+    apiOrigin: "http://api.test",
+    deviceId: "dev-1",
+    session: session as never,
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      authHeaders.push(new Headers(init?.headers).get("Authorization"));
+      const url = String(input);
+      if (url.includes("books/landing")) {
+        return Response.json({ hero: null, rows: [], updatedAt: "" });
+      }
+      if (url.includes("books/genre/")) {
+        return Response.json({ items: [], total: 0 });
+      }
+      return Response.json([]);
+    }) as typeof globalThis.fetch,
+  });
+
+  await discovery.home();
+  await discovery.browse({ kind: "genre", slug: "action", page: 1 });
+  await discovery.related("m1");
+  assert.deepEqual(authHeaders, [
+    "Bearer jwt-disc",
+    "Bearer jwt-disc",
+    "Bearer jwt-disc",
+  ]);
 });

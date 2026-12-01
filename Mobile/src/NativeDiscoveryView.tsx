@@ -721,6 +721,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     fontVariant: ["tabular-nums"],
     textAlign: "right",
+    includeFontPadding: false,
   },
   heroSection: { paddingHorizontal: 16, paddingTop: 16 },
   hero: {

@@ -118,13 +118,42 @@ export function createTranslation(options: { reader: ReturnType<typeof createRea
     delete patches[pageIndex];
     publish({ ...state, patches, requestedPages: [pageIndex], failedPages, status: 'running', error: null, stage: undefined });
     try {
-      const response = await api.json<{ patches: Patch[] }>(`books/chapters/${encodeURIComponent(reading.chapter.id)}/pages/${pageIndex}/translate-patches`, {
-      signal: controller.signal,
-      method: 'POST', headers: { 'x-captcha-clearance': options.reader.clearanceToken() ?? '' },
-      body: JSON.stringify({ pageUrl: reading.pages[pageIndex], sourceLang: reading.chapter.translatedLanguage, targetLang, imageModel, derivative: reading.derivative ?? 'hd', mangaId: reading.mangaId }),
-    });
-      if (!validPatches(response.patches)) throw new Error('Invalid translation response');
-      if (current === generation && !controller.signal.aborted) publish({ ...state, status: 'completed', patches: { ...state.patches, [pageIndex]: response.patches }, error: null });
+      const response = await api.request(`books/chapters/${encodeURIComponent(reading.chapter.id)}/batch-translate-patches`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'x-captcha-clearance': options.reader.clearanceToken() ?? '', Accept: 'text/event-stream' },
+        body: JSON.stringify({
+          pages: [{ pageIndex, pageUrl: reading.pages[pageIndex] }],
+          sourceLang: reading.chapter.translatedLanguage,
+          targetLang,
+          imageModel,
+          derivative: reading.derivative ?? 'hd',
+          mangaId: reading.mangaId,
+        }),
+      });
+      let received: Patch[] | null = null;
+      if ((response.headers.get('content-type') ?? '').includes('text/event-stream')) {
+        for await (const event of readSse<{ type?: string; pageIndex: number; patches?: Patch[]; error?: string | null; stage?: string }>(response, controller.signal)) {
+          if (current !== generation) return;
+          if (event.type === 'progress') {
+            if (typeof event.stage === 'string') publish({ ...state, stage: { pageIndex, stage: event.stage } });
+            continue;
+          }
+          if (event.pageIndex !== pageIndex) continue;
+          if (event.error) throw new Error(event.error);
+          if (Array.isArray(event.patches)) {
+            if (!validPatches(event.patches)) throw new Error('Invalid translation response');
+            received = event.patches;
+          }
+        }
+      } else {
+        const data = (await response.json()) as { patches?: Patch[] };
+        if (validPatches(data?.patches)) received = data.patches;
+      }
+      if (!received) throw new Error('Invalid translation response');
+      if (current === generation && !controller.signal.aborted) {
+        publish({ ...state, status: 'completed', patches: { ...state.patches, [pageIndex]: received }, error: null, stage: undefined });
+      }
     } catch (error) {
       if (current === generation && error instanceof ApiError && error.status === 401) options.reader.requireCaptcha();
       if (current === generation && !controller.signal.aborted) fail('แปลไม่สำเร็จ กรุณาลองอีกครั้ง');
