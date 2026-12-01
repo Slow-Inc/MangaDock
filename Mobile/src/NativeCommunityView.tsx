@@ -194,7 +194,7 @@ export function NativeCommunityView({
         data={state.items}
         keyExtractor={(post) => post.id}
         style={styles.root}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 12 }}
         ListHeaderComponent={
           <View style={{ gap: 16, marginBottom: 12 }}>
             <Chip

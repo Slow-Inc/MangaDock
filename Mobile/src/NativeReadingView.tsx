@@ -701,7 +701,7 @@ export function NativeReadingView({
                 )
               }
             >
-              <NativeIcon name="book" color="#08090d" />
+              <NativeIcon name="book" color={design.background} />
               <Text style={styles.readText}>
                 {library.chapters.length
                   ? `อ่านตอนที่ ${library.chapters[0].chapterNumber ?? "พิเศษ"}`
@@ -950,39 +950,72 @@ export function NativeReadingView({
                       : "ค้นหาเรื่องที่ชอบ แล้วเลือกตอนเพื่อเริ่มอ่าน"}
               </Text>
             }
-            renderItem={({ item }) => (
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void run(() => catalog.openBook(item.id))}
-                style={[styles.book, { maxWidth: coverWidth }]}
-              >
-                {item.thumbnail ? (
-                  <Image
-                    accessibilityLabel={`ปก ${item.title}`}
-                    source={{ uri: asset(item.thumbnail) }}
-                    style={styles.cover}
-                  />
-                ) : (
-                  <View style={[styles.cover, styles.emptyCover]}>
-                    <NativeIcon name="book" color={design.muted} size={32} />
+            renderItem={({ item }) => {
+              const badge = contentRatingBadge(item.contentRating);
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void run(() => catalog.openBook(item.id))}
+                  style={[styles.book, { maxWidth: coverWidth }]}
+                >
+                  <View style={styles.coverWrap}>
+                    {item.thumbnail ? (
+                      <Image
+                        accessibilityLabel={`ปก ${item.title}`}
+                        source={{ uri: asset(item.thumbnail) }}
+                        style={styles.cover}
+                      />
+                    ) : (
+                      <View style={[styles.cover, styles.emptyCover]}>
+                        <NativeIcon
+                          name="book"
+                          color={design.muted}
+                          size={32}
+                        />
+                      </View>
+                    )}
+                    {badge && (
+                      <View
+                        style={[
+                          styles.ratingBadge,
+                          badge.tone === "danger"
+                            ? styles.ratingDanger
+                            : styles.ratingAmber,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.ratingText,
+                            {
+                              color:
+                                badge.tone === "danger"
+                                  ? design.error
+                                  : design.amberText,
+                            },
+                          ]}
+                        >
+                          {badge.label}
+                        </Text>
+                      </View>
+                    )}
                   </View>
-                )}
-                <Text numberOfLines={2} style={styles.bookTitle}>
-                  {item.title}
-                </Text>
-                {item.authors?.[0] && (
-                  <Text numberOfLines={1} style={styles.bookAuthor}>
-                    {item.authors[0]}
+                  <Text numberOfLines={2} style={styles.bookTitle}>
+                    {item.title}
                   </Text>
-                )}
-                {item.categories?.[0] && (
-                  <Text numberOfLines={1} style={styles.bookGenre}>
-                    {item.categories[0]}
-                  </Text>
-                )}
-              </Pressable>
-            )}
+                  {item.authors?.[0] && (
+                    <Text numberOfLines={1} style={styles.bookAuthor}>
+                      {item.authors[0]}
+                    </Text>
+                  )}
+                  {item.categories?.[0] && (
+                    <Text numberOfLines={1} style={styles.bookGenre}>
+                      {item.categories[0]}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            }}
           />
         </View>
       )}
@@ -1107,17 +1140,31 @@ const styles = StyleSheet.create({
     fontSize: 16,
     minHeight: 48,
   },
-  gridContent: { padding: 16, paddingTop: 8 },
+  gridContent: { padding: 16, paddingTop: 8, paddingBottom: 104 },
   gridRow: { gap: 12, marginBottom: 24 },
-  book: { flex: 1, maxWidth: "50%", gap: 6 },
+  book: { flex: 1, gap: 6 },
+  coverWrap: { position: "relative" },
   cover: {
     width: "100%",
     aspectRatio: 2 / 3,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: design.border,
     backgroundColor: design.tint,
   },
+  ratingBadge: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    backgroundColor: "rgba(11,11,13,0.85)",
+  },
+  ratingDanger: { borderColor: design.error },
+  ratingAmber: { borderColor: design.amberBorder },
+  ratingText: { fontSize: 10, fontWeight: "700" },
   emptyCover: { justifyContent: "center", alignItems: "center" },
   bookTitle: {
     color: design.foreground,

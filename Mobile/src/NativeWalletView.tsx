@@ -115,7 +115,7 @@ export function NativeWalletView({
         disabled && { opacity: 0.5 },
       ]}
     >
-      <Text style={[styles.buttonText, primary && { color: "#111116" }]}>
+      <Text style={[styles.buttonText, primary && { color: design.background }]}>
         {label}
       </Text>
     </Pressable>

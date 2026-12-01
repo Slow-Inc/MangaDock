@@ -723,7 +723,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 12,
-    backgroundColor: "#141414",
+    backgroundColor: design.surface,
     borderBottomWidth: 1,
     borderColor: design.border,
   },

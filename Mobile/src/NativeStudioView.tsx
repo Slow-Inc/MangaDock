@@ -822,7 +822,7 @@ export function NativeStudioView({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: design.background },
   header: {
-    backgroundColor: "#141414",
+    backgroundColor: design.surface,
     borderBottomWidth: 1,
     borderColor: design.border,
     padding: 12,

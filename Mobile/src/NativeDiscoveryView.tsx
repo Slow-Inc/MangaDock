@@ -397,7 +397,7 @@ export function NativeDiscoveryView({
     return (
       <ScrollView
         style={styles.root}
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: 104 }}
       >
         {state.homeLoading && (
           <ActivityIndicator
@@ -564,7 +564,7 @@ export function NativeDiscoveryView({
       style={styles.root}
       numColumns={columns}
       keyExtractor={(book) => book.id}
-      contentContainerStyle={{ padding: 16, gap: 24 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 24 }}
       columnWrapperStyle={{ gap: 12 }}
       ListHeaderComponent={header}
       ListEmptyComponent={

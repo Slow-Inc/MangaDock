@@ -254,7 +254,10 @@ export function NativeAccountView({
                     acceptTos,
                   }),
                 ),
-              busy,
+              busy ||
+                ((selectedLevel === "erotica" || selectedLevel === "all") &&
+                  !confirmAge) ||
+                (selectedLevel === "all" && !acceptTos),
             )}
           </View>
         )}
