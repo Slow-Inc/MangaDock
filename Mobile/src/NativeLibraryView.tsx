@@ -11,10 +11,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { createPersonal, HistoryBook, LibraryTab } from "./personal.ts";
 import { NativeBookCard } from "./NativeDiscoveryView.tsx";
 import { design } from "./design.ts";

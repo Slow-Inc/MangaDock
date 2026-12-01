@@ -1,5 +1,5 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, PanResponder, Pressable, StyleSheet, View } from "react-native";
 import { NativeIcon } from "./NativeDesign.tsx";
 import { design } from "./design.ts";
 import type { NativeTab } from "./navigation.ts";
@@ -12,6 +12,16 @@ const destinations = [
   ["categories", "หมวดหมู่", "list"],
   ["library", "ของฉัน", "bookmark"],
 ] as const;
+
+// Floating pill with a sliding, stretch-then-settle highlight (Instagram-style).
+// Built on React Native's Animated (native driver) and PanResponder: no Reanimated or
+// Gesture Handler dependency, so no native rebuild. Tap or drag along the bar.
+const BAR_HEIGHT = 64;
+const SIDE_PADDING = 6;
+const INDICATOR_HEIGHT = 50;
+const INACTIVE = "#a5a8b0";
+const DRAG_SLOP = 8;
+
 export function NativeBottomNavigation({
   tab,
   onSelect,
@@ -19,50 +29,146 @@ export function NativeBottomNavigation({
   tab: NativeTab;
   onSelect(tab: NativeTab): void;
 }) {
+  const [barWidth, setBarWidth] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const stretch = useRef(new Animated.Value(1)).current;
+  const placed = useRef(false);
+  const index = destinations.findIndex(([destination]) => destination === tab);
+  const tabWidth = Math.max(0, barWidth - SIDE_PADDING * 2) / destinations.length;
+  const indicatorWidth = Math.min(54, Math.max(32, tabWidth - 8));
+
+  // The responder is created once; it reads the latest layout and callbacks from here.
+  const live = useRef({ index, tabWidth, onSelect });
+  live.current = { index, tabWidth, onSelect };
+  const drag = useRef({ start: 0, position: 0 });
+  const pan = useRef(
+    PanResponder.create({
+      // Claim only a clear horizontal drag; taps stay with the tab buttons and
+      // vertical moves stay with the page.
+      onMoveShouldSetPanResponderCapture: (_, { dx, dy }) =>
+        Math.abs(dx) > DRAG_SLOP && Math.abs(dx) > Math.abs(dy),
+      onPanResponderGrant: () => {
+        x.stopAnimation((value) => {
+          drag.current = { start: value, position: value };
+        });
+      },
+      onPanResponderMove: (_, { dx }) => {
+        const { tabWidth: width } = live.current;
+        const end = width * (destinations.length - 1);
+        const position = Math.min(end, Math.max(0, drag.current.start + dx));
+        drag.current.position = position;
+        x.setValue(position);
+      },
+      onPanResponderRelease: () => settle(),
+      onPanResponderTerminate: () => settle(),
+    }),
+  ).current;
+  function settle() {
+    const { index: current, tabWidth: width, onSelect: select } = live.current;
+    if (width <= 0) return;
+    const target = Math.round(drag.current.position / width);
+    // A new tab hands the spring to the index effect below; the same tab springs back.
+    if (target !== current) select(destinations[target][0]);
+    else Animated.spring(x, { toValue: current * width, damping: 22, stiffness: 240, mass: 0.8, useNativeDriver: true }).start();
+  }
+
+  useEffect(() => {
+    if (tabWidth <= 0 || index < 0) return;
+    const target = index * tabWidth;
+    if (!placed.current) {
+      // First layout: place the highlight without animating in from the left edge.
+      placed.current = true;
+      x.setValue(target);
+      return;
+    }
+    Animated.parallel([
+      Animated.spring(x, { toValue: target, damping: 22, stiffness: 240, mass: 0.8, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.timing(stretch, { toValue: 1.25, duration: 105, useNativeDriver: true }),
+        Animated.spring(stretch, { toValue: 1, damping: 17, stiffness: 235, mass: 0.8, useNativeDriver: true }),
+      ]),
+    ]).start();
+  }, [index, tabWidth, x, stretch]);
+
   return (
     <View style={styles.root}>
-      {destinations.map(([destination, label, icon]) => (
-        <Pressable
-          key={destination}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === destination }}
-          accessibilityLabel={label}
-          onPress={() => onSelect(destination)}
-          style={styles.tab}
-        >
-          <NativeIcon
-            name={icon}
-            color={tab === destination ? design.foreground : "#ffffff73"}
-          />
-          <Text
-            numberOfLines={1}
+      <View
+        {...pan.panHandlers}
+        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
+        style={styles.bar}
+      >
+        {tabWidth > 0 && index >= 0 && (
+          <Animated.View
+            pointerEvents="none"
             style={[
-              styles.label,
-              tab === destination && { color: design.foreground },
+              styles.indicator,
+              {
+                left: SIDE_PADDING + (tabWidth - indicatorWidth) / 2,
+                width: indicatorWidth,
+                transform: [{ translateX: x }, { scaleX: stretch }],
+              },
             ]}
+          />
+        )}
+        {destinations.map(([destination, label, icon]) => (
+          <Pressable
+            key={destination}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === destination }}
+            accessibilityLabel={label}
+            onPress={() => onSelect(destination)}
+            style={styles.tab}
           >
-            {label}
-          </Text>
-        </Pressable>
-      ))}
+            <NativeIcon
+              name={icon}
+              size={24}
+              color={tab === destination ? design.foreground : INACTIVE}
+            />
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
 const styles = StyleSheet.create({
   root: {
-    height: 64,
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 12,
     backgroundColor: design.background,
-    borderTopWidth: 1,
-    borderTopColor: design.border,
+  },
+  bar: {
+    width: "100%",
+    maxWidth: 420,
+    height: BAR_HEIGHT,
+    paddingHorizontal: SIDE_PADDING,
+    borderRadius: 34,
     flexDirection: "row",
-    paddingHorizontal: 4,
+    alignItems: "center",
+    backgroundColor: "rgba(22, 24, 30, 0.95)",
+    borderColor: "rgba(255, 255, 255, 0.14)",
+    borderWidth: 1,
+    elevation: 9,
+    shadowColor: "#000",
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  indicator: {
+    position: "absolute",
+    top: (BAR_HEIGHT - INDICATOR_HEIGHT) / 2 - 1,
+    height: INDICATOR_HEIGHT,
+    borderRadius: INDICATOR_HEIGHT / 2,
+    backgroundColor: "rgba(255, 255, 255, 0.17)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.07)",
   },
   tab: {
     flex: 1,
-    minHeight: 44,
+    height: BAR_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
-    gap: 2,
+    zIndex: 1,
   },
-  label: { fontSize: 11, color: "#ffffff73" },
 });

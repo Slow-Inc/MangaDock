@@ -4,10 +4,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import type { createWallet } from "./wallet.ts";
 import type { PaymentContext } from "./wallet.ts";
 import { NativeQr } from "./NativeQr.tsx";

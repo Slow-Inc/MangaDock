@@ -3,10 +3,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { Chapter } from "./catalog.ts";
 import { design } from "./design.ts";
 

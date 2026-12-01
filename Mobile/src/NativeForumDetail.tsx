@@ -13,10 +13,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { createForum, type ForumComment } from "./forum.ts";
 import { createReadingSocial } from "./reading-social.ts";

@@ -14,12 +14,11 @@ import {
   PanResponder,
   Pressable,
   ScrollView,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
   type GestureResponderEvent,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import type { createReader } from "./reader.ts";
 import type { Chapter } from "./catalog.ts";
 import {

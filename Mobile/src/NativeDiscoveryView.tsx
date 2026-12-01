@@ -12,10 +12,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { Book } from "./catalog.ts";
 import type {
   BrowseSelection,

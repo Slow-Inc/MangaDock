@@ -4,7 +4,8 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "./NativeText.tsx";
 import { createTranslationFeedback } from "./translation-feedback.ts";
 import type { CommentContext } from "./reading-social.ts";
 import type { MobileRuntime } from "./runtime.ts";

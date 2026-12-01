@@ -10,10 +10,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import { createAccountSettings } from "./account-settings.ts";
 import { createAccountActivity } from "./account-activity.ts";
 import { createPersonal } from "./personal.ts";

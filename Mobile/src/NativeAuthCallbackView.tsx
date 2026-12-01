@@ -12,10 +12,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import type { MobileRuntime } from "./runtime.ts";
 import { NativeBrand } from "./NativeDesign.tsx";
 import { design } from "./design.ts";

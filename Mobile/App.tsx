@@ -1,19 +1,23 @@
 import "react-native-url-polyfill/auto";
 import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
+import {
+  useFonts,
+  NotoSansThai_400Regular,
+  NotoSansThai_500Medium,
+  NotoSansThai_600SemiBold,
+  NotoSansThai_700Bold,
+  NotoSansThai_800ExtraBold,
+  NotoSansThai_900Black,
+} from "@expo-google-fonts/noto-sans-thai";
 import { createRuntime, type MobileRuntime } from "./src/runtime.ts";
 import { NativeSessionView } from "./src/NativeSessionView.tsx";
 import { design } from "./src/design.ts";
 import { NativeBrand } from "./src/NativeDesign.tsx";
+import { Text } from "./src/NativeText.tsx";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -21,6 +25,15 @@ export default function App() {
   const [runtime, setRuntime] = useState<MobileRuntime | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Same family as the web. A failed load falls back to the system font, never blocks.
+  const [fontsLoaded, fontError] = useFonts({
+    NotoSansThai_400Regular,
+    NotoSansThai_500Medium,
+    NotoSansThai_600SemiBold,
+    NotoSansThai_700Bold,
+    NotoSansThai_800ExtraBold,
+    NotoSansThai_900Black,
+  });
   useEffect(() => {
     let mounted = true;
     let current: MobileRuntime | undefined;
@@ -54,7 +67,7 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
         <StatusBar style="light" />
-        {runtime ? (
+        {runtime && (fontsLoaded || fontError) ? (
           <NativeSessionView runtime={runtime} />
         ) : (
           <View style={styles.center}>

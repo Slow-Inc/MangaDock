@@ -13,10 +13,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import { createStudio, type ChapterVersion } from "./studio.ts";
 import { createApi } from "./api.ts";
 import type { Book, BookDetail } from "./catalog.ts";
