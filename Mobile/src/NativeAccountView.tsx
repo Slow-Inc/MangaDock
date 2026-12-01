@@ -15,6 +15,11 @@ import {
 import { Text, TextInput } from "./NativeText.tsx";
 import { createAccountSettings } from "./account-settings.ts";
 import { createAccountActivity } from "./account-activity.ts";
+import {
+  CONTENT_LEVEL_OPTIONS,
+  createContentLevel,
+  type ContentLevel,
+} from "./content-level.ts";
 import { createPersonal } from "./personal.ts";
 import {
   NativeAccountActivity,
@@ -54,11 +59,19 @@ export function NativeAccountView({
 }) {
   const [settings] = useState(() => createAccountSettings(runtime));
   const [activity] = useState(() => createAccountActivity(runtime));
+  const [contentLevel] = useState(() => createContentLevel(runtime));
   const [personal] = useState(() => createPersonal(runtime));
   const account = useSyncExternalStore(settings.subscribe, settings.snapshot);
+  const contentState = useSyncExternalStore(
+    contentLevel.subscribe,
+    contentLevel.snapshot,
+  );
   const history = useSyncExternalStore(personal.subscribe, personal.snapshot);
   const [tab, setTab] = useState("profile"),
     [screen, setScreen] = useState<ActivityScreen | null>(null);
+  const [selectedLevel, setSelectedLevel] = useState<ContentLevel>("off");
+  const [confirmAge, setConfirmAge] = useState(false);
+  const [acceptTos, setAcceptTos] = useState(false);
   const [name, setName] = useState(""),
     [bio, setBio] = useState(""),
     [country, setCountry] = useState(""),
@@ -73,15 +86,23 @@ export function NativeAccountView({
     active.current = true;
     settings.activate();
     activity.activate();
+    contentLevel.activate();
     personal.activate();
     void settings.load();
+    void contentLevel.load();
     return () => {
       active.current = false;
       settings.dispose();
       activity.dispose();
+      contentLevel.dispose();
       personal.dispose();
     };
-  }, [settings, activity, personal]);
+  }, [settings, activity, contentLevel, personal]);
+  useEffect(() => {
+    setSelectedLevel(contentState.settings.level);
+    setConfirmAge(Boolean(contentState.settings.ageConfirmedAt));
+    setAcceptTos(Boolean(contentState.settings.tosAcceptedAt));
+  }, [contentState.settings]);
   useEffect(() => {
     if (account.profile) {
       setName(account.profile.displayName ?? "");
@@ -159,8 +180,84 @@ export function NativeAccountView({
           {button(tab === "stats" ? "● สถิติ" : "สถิติการอ่าน", () =>
             setTab("stats"),
           )}
+          {button(tab === "content" ? "● ระดับเนื้อหา" : "ระดับเนื้อหา", () =>
+            setTab("content"),
+          )}
           {button("ความปลอดภัย", () => setTab("security"))}
         </View>
+        {tab === "content" && (
+          <View style={styles.section}>
+            <Text style={styles.muted}>
+              เลือกระดับเนื้อหาที่ต้องการแสดงในแคตตาล็อกและผลการค้นหา
+            </Text>
+            {contentState.loading && (
+              <ActivityIndicator color={design.primary} />
+            )}
+            {contentState.error && (
+              <Text style={styles.error}>{contentState.error}</Text>
+            )}
+            {CONTENT_LEVEL_OPTIONS.map((option) => {
+              const chosen = selectedLevel === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: chosen }}
+                  onPress={() => setSelectedLevel(option.value)}
+                  style={[
+                    styles.button,
+                    chosen && {
+                      borderColor: design.foreground,
+                      backgroundColor: design.tint,
+                    },
+                  ]}
+                >
+                  <Text style={styles.text}>
+                    {chosen ? "● " : ""}
+                    {option.label}
+                  </Text>
+                  <Text style={styles.muted}>{option.description}</Text>
+                </Pressable>
+              );
+            })}
+            {(selectedLevel === "erotica" || selectedLevel === "all") && (
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: confirmAge }}
+                onPress={() => setConfirmAge((value) => !value)}
+                style={styles.button}
+              >
+                <Text style={styles.text}>
+                  {confirmAge ? "☑ " : "☐ "}ยืนยันว่าฉันมีอายุ 18 ปีขึ้นไป
+                </Text>
+              </Pressable>
+            )}
+            {selectedLevel === "all" && (
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: acceptTos }}
+                onPress={() => setAcceptTos((value) => !value)}
+                style={styles.button}
+              >
+                <Text style={styles.text}>
+                  {acceptTos ? "☑ " : "☐ "}ยอมรับเงื่อนไขการแสดงเนื้อหา 18+
+                </Text>
+              </Pressable>
+            )}
+            {button(
+              "บันทึกระดับเนื้อหา",
+              () =>
+                void run(() =>
+                  contentLevel.save({
+                    level: selectedLevel,
+                    confirmAge,
+                    acceptTos,
+                  }),
+                ),
+              busy,
+            )}
+          </View>
+        )}
         {tab === "security" && <NativeSecurityView runtime={runtime} />}
         {account.loading && <ActivityIndicator color={design.primary} />}
         {account.error && (

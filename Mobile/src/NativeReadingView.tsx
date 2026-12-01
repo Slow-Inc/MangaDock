@@ -81,6 +81,7 @@ export function NativeReadingView({
       apiOrigin: runtime.apiOrigin,
       deviceId: runtime.deviceId,
       fetch: runtime.fetch,
+      session: runtime.session,
     }),
   );
   const [reader] = useState(() =>
@@ -190,6 +191,10 @@ export function NativeReadingView({
   const library = useSyncExternalStore(catalog.subscribe, catalog.snapshot);
   const reading = useSyncExternalStore(reader.subscribe, reader.snapshot);
   const [query, setQuery] = useState("");
+  const [searchStatus, setSearchStatus] = useState<
+    "ongoing" | "completed" | undefined
+  >(undefined);
+  const [adultOnly, setAdultOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -777,7 +782,12 @@ export function NativeReadingView({
                 returnKeyType="search"
                 onSubmitEditing={() => {
                   setSearched(true);
-                  void run(() => catalog.search(query.trim()));
+                  void run(() =>
+                    catalog.search(query.trim(), {
+                      status: searchStatus,
+                      adultOnly,
+                    }),
+                  );
                 }}
               />
             </View>
@@ -786,11 +796,83 @@ export function NativeReadingView({
               disabled={busy}
               onPress={() => {
                 setSearched(true);
-                void run(() => catalog.search(query.trim()));
+                void run(() =>
+                  catalog.search(query.trim(), {
+                    status: searchStatus,
+                    adultOnly,
+                  }),
+                );
               }}
               style={[styles.readButton, busy && { opacity: 0.5 }]}
             >
               <Text style={styles.readText}>ค้นหา</Text>
+            </Pressable>
+          </View>
+          <View style={styles.filterRow}>
+            {(
+              [
+                [undefined, "ทั้งหมด"],
+                ["ongoing", "ยังไม่จบ"],
+                ["completed", "จบแล้ว"],
+              ] as const
+            ).map(([statusValue, label]) => {
+              const active = searchStatus === statusValue;
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    setSearchStatus(statusValue);
+                    if (searched || query.trim()) {
+                      setSearched(true);
+                      void run(() =>
+                        catalog.search(query.trim(), {
+                          status: statusValue,
+                          adultOnly,
+                        }),
+                      );
+                    }
+                  }}
+                  style={[styles.filterPill, active && styles.filterPillActive]}
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      active && styles.filterTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: adultOnly }}
+              onPress={() => {
+                const next = !adultOnly;
+                setAdultOnly(next);
+                if (searched || query.trim()) {
+                  setSearched(true);
+                  void run(() =>
+                    catalog.search(query.trim(), {
+                      status: searchStatus,
+                      adultOnly: next,
+                    }),
+                  );
+                }
+              }}
+              style={[styles.filterPill, adultOnly && styles.filterPillActive]}
+            >
+              <Text
+                style={[
+                  styles.filterText,
+                  adultOnly && styles.filterTextActive,
+                ]}
+              >
+                เฉพาะ 18+
+              </Text>
             </Pressable>
           </View>
           <FlatList
@@ -935,11 +1017,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
-    borderColor: "rgba(255,255,255,0.15)",
+    borderColor: design.border,
     borderWidth: 1,
-    borderRadius: 16,
-    backgroundColor: design.tint,
+    borderRadius: 999,
+    backgroundColor: design.surface,
   },
+  filterRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  filterPill: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: design.border,
+    justifyContent: "center",
+  },
+  filterPillActive: {
+    backgroundColor: design.foreground,
+    borderColor: design.foreground,
+  },
+  filterText: { color: design.muted, fontSize: 12, fontWeight: "600" },
+  filterTextActive: { color: design.background },
   input: {
     flex: 1,
     color: design.foreground,

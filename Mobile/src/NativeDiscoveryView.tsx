@@ -23,6 +23,7 @@ import type {
   ReleaseTab,
 } from "./discovery.ts";
 import { imageUri } from "./assets.ts";
+import { contentRatingBadge } from "./content-level.ts";
 import { design } from "./design.ts";
 import { NativeIcon } from "./NativeDesign.tsx";
 
@@ -78,6 +79,7 @@ export function NativeBookCard({
   try {
     uri = imageUri(book.thumbnailLocal || book.thumbnail, apiOrigin);
   } catch {}
+  const badge = contentRatingBadge(book.contentRating);
   return (
     <Pressable
       accessibilityRole="button"
@@ -85,17 +87,41 @@ export function NativeBookCard({
       onPress={() => onBook(book.id)}
       style={{ width, gap: 8 }}
     >
-      {uri && !failed && book.thumbnailCached !== false ? (
-        <Image
-          source={{ uri }}
-          onError={() => setFailed(true)}
-          style={styles.cover}
-        />
-      ) : (
-        <View style={[styles.cover, styles.emptyCover]}>
-          <NativeIcon name="book" color={design.muted} size={28} />
-        </View>
-      )}
+      <View style={styles.coverWrap}>
+        {uri && !failed && book.thumbnailCached !== false ? (
+          <Image
+            source={{ uri }}
+            onError={() => setFailed(true)}
+            style={styles.cover}
+          />
+        ) : (
+          <View style={[styles.cover, styles.emptyCover]}>
+            <NativeIcon name="book" color={design.muted} size={28} />
+          </View>
+        )}
+        {badge && (
+          <View
+            style={[
+              styles.ratingBadge,
+              badge.tone === "danger"
+                ? styles.ratingDanger
+                : styles.ratingAmber,
+            ]}
+          >
+            <Text
+              style={[
+                styles.ratingText,
+                {
+                  color:
+                    badge.tone === "danger" ? design.error : design.amberText,
+                },
+              ]}
+            >
+              {badge.label}
+            </Text>
+          </View>
+        )}
+      </View>
       <Text numberOfLines={2} style={styles.bookTitle}>
         {book.title}
       </Text>
@@ -635,6 +661,7 @@ export function NativeRelatedView({
 }
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: design.background },
+  coverWrap: { position: "relative" },
   cover: {
     width: "100%",
     aspectRatio: 2 / 3,
@@ -643,6 +670,19 @@ const styles = StyleSheet.create({
     borderColor: design.border,
     backgroundColor: design.tint,
   },
+  ratingBadge: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    backgroundColor: "rgba(11,11,13,0.85)",
+  },
+  ratingDanger: { borderColor: design.error },
+  ratingAmber: { borderColor: design.amberBorder },
+  ratingText: { fontSize: 10, fontWeight: "700" },
   emptyCover: { alignItems: "center", justifyContent: "center" },
   bookTitle: {
     color: design.foreground,
