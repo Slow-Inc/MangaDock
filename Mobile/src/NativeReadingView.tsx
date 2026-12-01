@@ -10,6 +10,7 @@ import {
   BackHandler,
   FlatList,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,8 +29,10 @@ import { NativeChapterList } from "./NativeChapterList.tsx";
 import { NativeWalletView } from "./NativeWalletView.tsx";
 import { createWallet } from "./wallet.ts";
 import { imageUri } from "./assets.ts";
+import { contentRatingBadge } from "./content-level.ts";
 import { recoverPaymentReading, resumeHistoryReading } from "./recovery.ts";
 import { design } from "./design.ts";
+import { stripMarkdown } from "./markdown-text.ts";
 import { NativeIcon, NativeTopBar } from "./NativeDesign.tsx";
 import { createDiscovery, type BrowseSelection } from "./discovery.ts";
 import {
@@ -195,6 +198,7 @@ export function NativeReadingView({
     "ongoing" | "completed" | undefined
   >(undefined);
   const [adultOnly, setAdultOnly] = useState(false);
+  const [coverLightboxUrl, setCoverLightboxUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -631,12 +635,43 @@ export function NativeReadingView({
               />
             )}
             {library.book.covers[0]?.url && (
-              <Image
-                accessibilityLabel={`ปก ${library.book.title}`}
-                source={{ uri: asset(library.book.covers[0].url) }}
-                style={styles.detailCover}
-              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`ขยายปก ${library.book.title}`}
+                onPress={() =>
+                  setCoverLightboxUrl(asset(library.book!.covers[0].url))
+                }
+              >
+                <Image
+                  accessibilityLabel={`ปก ${library.book.title}`}
+                  source={{ uri: asset(library.book.covers[0].url) }}
+                  style={styles.detailCover}
+                />
+              </Pressable>
             )}
+            {(() => {
+              const badge = contentRatingBadge(library.book.contentRating);
+              if (!badge) return null;
+              return (
+                <Text
+                  style={[
+                    styles.genre,
+                    {
+                      color:
+                        badge.tone === "danger"
+                          ? design.error
+                          : design.amberText,
+                      borderColor:
+                        badge.tone === "danger"
+                          ? design.error
+                          : design.amberBorder,
+                    },
+                  ]}
+                >
+                  {badge.label}
+                </Text>
+              );
+            })()}
             <Text style={styles.detailTitle}>
               {library.book.title || "รายละเอียดเรื่อง"}
             </Text>
@@ -690,7 +725,7 @@ export function NativeReadingView({
             />
             <Text style={styles.sectionTitle}>เรื่องย่อ</Text>
             <Text style={styles.description}>
-              {library.book.description || "ยังไม่มีเรื่องย่อ"}
+              {stripMarkdown(library.book.description) || "ยังไม่มีเรื่องย่อ"}
             </Text>
             <NativeReportButton
               key={`report:${library.book.id}`}
@@ -951,6 +986,28 @@ export function NativeReadingView({
           />
         </View>
       )}
+      {coverLightboxUrl && (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setCoverLightboxUrl(null)}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="ปิดภาพปกเต็มจอ"
+            onPress={() => setCoverLightboxUrl(null)}
+            style={styles.lightboxBackdrop}
+          >
+            <Image
+              source={{ uri: coverLightboxUrl }}
+              resizeMode="contain"
+              style={styles.lightboxImage}
+            />
+            <Text style={styles.lightboxHint}>แตะเพื่อปิด</Text>
+          </Pressable>
+        </Modal>
+      )}
       {!library.book && reading.status === "closed" && (
         <NativeBottomNavigation tab={tab} onSelect={selectTab} />
       )}
@@ -1106,13 +1163,29 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   genre: {
-    color: "#d4d4d8",
+    color: design.muted,
     fontSize: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-    borderRadius: 16,
-    paddingHorizontal: 8,
+    borderColor: design.border,
+    borderRadius: 999,
+    paddingHorizontal: 10,
     paddingVertical: 3,
+  },
+  lightboxBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+    gap: 16,
+  },
+  lightboxImage: {
+    width: "100%",
+    height: "80%",
+  },
+  lightboxHint: {
+    color: design.muted,
+    fontSize: 13,
   },
   readButton: {
     width: "100%",
