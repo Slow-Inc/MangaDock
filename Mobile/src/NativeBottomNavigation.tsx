@@ -91,7 +91,7 @@ export function NativeBottomNavigation({
   }, [index, tabWidth, x, stretch]);
 
   return (
-    <View style={styles.root}>
+    <View pointerEvents="box-none" style={styles.root}>
       <View
         {...pan.panHandlers}
         onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
@@ -132,11 +132,15 @@ export function NativeBottomNavigation({
 }
 const styles = StyleSheet.create({
   root: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 6,
     paddingBottom: 12,
-    backgroundColor: design.background,
+    backgroundColor: "transparent",
   },
   bar: {
     width: "100%",
@@ -146,7 +150,7 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: design.surface,
+    backgroundColor: "rgba(21, 21, 24, 0.85)",
     borderColor: design.border,
     borderWidth: 1,
     elevation: 9,
