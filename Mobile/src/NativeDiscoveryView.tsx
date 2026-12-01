@@ -1,4 +1,5 @@
 import React, {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -64,7 +65,7 @@ type CardProps = {
   width?: number;
 };
 
-export function NativeBookCard({
+export const NativeBookCard = memo(function NativeBookCard({
   book,
   apiOrigin,
   onBook,
@@ -91,6 +92,7 @@ export function NativeBookCard({
         {uri && !failed && book.thumbnailCached !== false ? (
           <Image
             source={{ uri }}
+            fadeDuration={0}
             onError={() => setFailed(true)}
             style={styles.cover}
           />
@@ -137,7 +139,7 @@ export function NativeBookCard({
       )}
     </Pressable>
   );
-}
+});
 
 export function NativeBookRow({
   title,
@@ -171,6 +173,10 @@ export function NativeBookRow({
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
+        removeClippedSubviews
+        initialNumToRender={5}
+        maxToRenderPerBatch={6}
+        windowSize={5}
         data={books}
         keyExtractor={(book) => book.id}
         contentContainerStyle={{ gap: ranked ? 16 : 12, paddingHorizontal: 16 }}
@@ -242,6 +248,10 @@ function Hero({
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        removeClippedSubviews
+        initialNumToRender={5}
+        maxToRenderPerBatch={6}
+        windowSize={5}
         data={books}
         keyExtractor={(book) => book.id}
         onMomentumScrollEnd={(event) =>
@@ -564,6 +574,10 @@ export function NativeDiscoveryView({
       style={styles.root}
       numColumns={columns}
       keyExtractor={(book) => book.id}
+      removeClippedSubviews
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={5}
       contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 24 }}
       columnWrapperStyle={{ gap: 12 }}
       ListHeaderComponent={header}

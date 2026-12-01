@@ -135,6 +135,10 @@ export function NativeLibraryView({
       onRefresh={() => void personal.load(state.tab)}
       keyExtractor={(book) => book.id}
       style={styles.root}
+      removeClippedSubviews
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={5}
       contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 24 }}
       columnWrapperStyle={{ gap: 12 }}
       ListHeaderComponent={

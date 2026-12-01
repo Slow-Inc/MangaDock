@@ -194,6 +194,10 @@ export function NativeCommunityView({
         data={state.items}
         keyExtractor={(post) => post.id}
         style={styles.root}
+        removeClippedSubviews
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={5}
         contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 12 }}
         ListHeaderComponent={
           <View style={{ gap: 16, marginBottom: 12 }}>

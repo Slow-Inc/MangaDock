@@ -630,7 +630,8 @@ export function NativeReadingView({
               <Image
                 accessible={false}
                 source={{ uri: asset(library.book.covers[0].url) }}
-                blurRadius={24}
+                blurRadius={6}
+                fadeDuration={0}
                 style={styles.heroBackdrop}
               />
             )}
@@ -913,6 +914,10 @@ export function NativeReadingView({
           <FlatList
             key={columns}
             numColumns={columns}
+            removeClippedSubviews
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={5}
             columnWrapperStyle={styles.gridRow}
             data={library.results}
             keyExtractor={(book) => book.id}

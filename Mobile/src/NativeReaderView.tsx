@@ -688,6 +688,8 @@ export function NativeReaderView({
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           windowSize={5}
+          removeClippedSubviews
+          updateCellsBatchingPeriod={50}
           scrollEventThrottle={32}
           onLayout={(event) => {
             viewport.current.height = event.nativeEvent.layout.height;

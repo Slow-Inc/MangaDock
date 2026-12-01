@@ -20,11 +20,27 @@ export const noto = {
   "900": "NotoSansThai_900Black",
 } as const;
 
-function withNoto(style: unknown) {
+const DEFAULT_STYLE: TextStyle = { fontFamily: noto["400"] };
+const cachedById = new Map<number, TextStyle>();
+
+function resolveNoto(style: unknown): TextStyle {
   const { fontWeight, ...rest } = (StyleSheet.flatten(style as never) ?? {}) as TextStyle;
   const weight = fontWeight === "bold" ? "700" : String(fontWeight ?? "400");
   const fontFamily = noto[weight as keyof typeof noto] ?? noto["400"];
   return { ...rest, fontFamily };
+}
+
+function withNoto(style: unknown): TextStyle {
+  if (style == null || style === false) return DEFAULT_STYLE;
+  if (typeof style === "number") {
+    let hit = cachedById.get(style);
+    if (!hit) {
+      hit = resolveNoto(style);
+      cachedById.set(style, hit);
+    }
+    return hit;
+  }
+  return resolveNoto(style);
 }
 
 export const Text = forwardRef<RNText, React.ComponentProps<typeof RNText>>(
