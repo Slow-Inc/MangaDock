@@ -966,9 +966,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   bookAuthor: { color: design.muted, fontSize: 12 },
-  bookGenre: { color: "#a5b4fc", fontSize: 12 },
+  bookGenre: { color: design.primary, fontSize: 12 },
   hero: {
-    backgroundColor: "#141414",
+    backgroundColor: design.surface,
     paddingHorizontal: 20,
     paddingTop: 28,
     paddingBottom: 24,

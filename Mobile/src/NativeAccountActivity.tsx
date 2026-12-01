@@ -224,7 +224,7 @@ export function NativeAccountActivity({
                       styles.card,
                       !item.read && {
                         borderColor: design.primary,
-                        backgroundColor: "#6366f110",
+                        backgroundColor: design.accentTint,
                       },
                     ]}
                   >

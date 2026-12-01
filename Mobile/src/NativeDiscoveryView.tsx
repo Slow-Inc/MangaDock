@@ -55,6 +55,7 @@ const tabs: Array<[ReleaseTab, string]> = [
 export type DiscoveryScreen = "home" | "new" | "categories";
 type Discovery = ReturnType<typeof createDiscovery>;
 const RANKED_COVER_WIDTH = 96;
+const RANKED_NUMBER_WIDTH = 72;
 type CardProps = {
   book: Book;
   apiOrigin: string;
@@ -146,12 +147,14 @@ export function NativeBookRow({
         showsHorizontalScrollIndicator={false}
         data={books}
         keyExtractor={(book) => book.id}
-        contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}
+        contentContainerStyle={{ gap: ranked ? 16 : 12, paddingHorizontal: 16 }}
         renderItem={({ item, index }) =>
           ranked ? (
             <View style={styles.ranked}>
               <View style={styles.rankCover}>
-                <Text style={styles.rank}>{index + 1}</Text>
+                <Text numberOfLines={1} style={styles.rank}>
+                  {index + 1}
+                </Text>
               </View>
               <NativeBookCard
                 book={item}
@@ -635,7 +638,7 @@ const styles = StyleSheet.create({
   cover: {
     width: "100%",
     aspectRatio: 2 / 3,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: design.border,
     backgroundColor: design.tint,
@@ -666,13 +669,18 @@ const styles = StyleSheet.create({
   more: { minHeight: 44, justifyContent: "center" },
   ranked: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   rankCover: {
+    width: RANKED_NUMBER_WIDTH,
     height: RANKED_COVER_WIDTH * (3 / 2),
     justifyContent: "flex-end",
+    alignItems: "flex-end",
   },
   rank: {
-    color: "#ffffff33",
+    color: design.subtle,
     fontSize: 60,
+    lineHeight: 62,
     fontWeight: "900",
+    fontVariant: ["tabular-nums"],
+    textAlign: "right",
   },
   heroSection: { paddingHorizontal: 16, paddingTop: 16 },
   hero: {
@@ -689,7 +697,7 @@ const styles = StyleSheet.create({
     right: 0,
     height: "40%",
     experimental_backgroundImage:
-      "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.855))",
+      "linear-gradient(to bottom, rgba(11,11,13,0), rgba(11,11,13,0.5), rgba(11,11,13,0.9))",
   },
   heroTitle: {
     color: design.foreground,
@@ -709,13 +717,15 @@ const styles = StyleSheet.create({
   notice: { color: design.muted, padding: 16, gap: 8 },
   loading: { padding: 16 },
   chip: {
-    minHeight: 44,
+    minHeight: 40,
     justifyContent: "center",
     paddingHorizontal: 14,
-    borderRadius: 24,
-    backgroundColor: design.tint,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: design.border,
+    backgroundColor: "transparent",
   },
-  activeChip: { backgroundColor: design.foreground },
+  activeChip: { backgroundColor: design.foreground, borderColor: design.foreground },
   genres: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   error: { color: design.error, lineHeight: 22 },
   pagination: {

@@ -19,7 +19,7 @@ const destinations = [
 const BAR_HEIGHT = 64;
 const SIDE_PADDING = 6;
 const INDICATOR_HEIGHT = 50;
-const INACTIVE = "#a5a8b0";
+const INACTIVE = design.muted;
 const DRAG_SLOP = 8;
 
 export function NativeBottomNavigation({
@@ -146,23 +146,23 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(22, 24, 30, 0.95)",
-    borderColor: "rgba(255, 255, 255, 0.14)",
+    backgroundColor: design.surface,
+    borderColor: design.border,
     borderWidth: 1,
     elevation: 9,
     shadowColor: "#000",
-    shadowOpacity: 0.28,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
   },
   indicator: {
     position: "absolute",
     top: (BAR_HEIGHT - INDICATOR_HEIGHT) / 2 - 1,
     height: INDICATOR_HEIGHT,
     borderRadius: INDICATOR_HEIGHT / 2,
-    backgroundColor: "rgba(255, 255, 255, 0.17)",
+    backgroundColor: design.tint,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.07)",
+    borderColor: design.border,
   },
   tab: {
     flex: 1,
