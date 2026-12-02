@@ -29,10 +29,13 @@ const mocks: Record<string, string> = {
   "react-native": `import React from ${JSON.stringify(reactUrl)};
     const os = globalThis.__mangaNativeBoundary;
     export const View='View', Text='Text', TextInput='TextInput', Pressable='Pressable', ScrollView='ScrollView', Modal='Modal', ActivityIndicator='ActivityIndicator', KeyboardAvoidingView='KeyboardAvoidingView';
-    export const Platform={OS:'android'}, StyleSheet={create:x=>x,absoluteFillObject:{}};
+    export const Platform={OS:'android'}, StyleSheet={create:x=>x,absoluteFillObject:{},flatten:s=>Array.isArray(s)?Object.assign({},...s.flat(Infinity).filter(Boolean)):(s||{})};
     export const Alert={alert(){}}, AppState={currentState:'active',addEventListener:()=>({remove(){}})};
     export const BackHandler={addEventListener:(name,fn)=>{os.back.push(fn);return {remove(){const i=os.back.indexOf(fn);if(i>=0)os.back.splice(i,1);}}}};
     export const Image=Object.assign((props)=>React.createElement('Image',props),{getSize:(uri,done)=>done(100,140),prefetch:async()=>true,abortPrefetch(){}});
+    class AnimatedValue{constructor(v){this.value=v}setValue(v){this.value=v}stopAnimation(done){done?.(this.value)}}
+    const run={start(){}};
+    export const Animated={View:'Animated.View',Value:AnimatedValue,spring:()=>run,timing:()=>run,sequence:()=>run,parallel:()=>run};
     export const PanResponder={create:handlers=>({panHandlers:handlers})}, useWindowDimensions=()=>({width:390,height:844,scale:1,fontScale:1});
     export const FlatList=React.forwardRef((p,ref)=>{React.useImperativeHandle(ref,()=>({scrollToIndex(args){os.scrolls.push(args)},scrollToOffset(args){os.scrolls.push(args)}}));return React.createElement('FlatList',p,p.ListHeaderComponent,(p.data??[]).map((item,index)=>React.createElement(React.Fragment,{key:p.keyExtractor?.(item,index)??index},p.renderItem?.({item,index}))),p.ListFooterComponent);});`,
   "react-native-safe-area-context":

@@ -13,10 +13,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import { createStudio, type ChapterVersion } from "./studio.ts";
 import { createApi } from "./api.ts";
 import type { Book, BookDetail } from "./catalog.ts";
@@ -823,7 +822,7 @@ export function NativeStudioView({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: design.background },
   header: {
-    backgroundColor: "#141414",
+    backgroundColor: design.surface,
     borderBottomWidth: 1,
     borderColor: design.border,
     padding: 12,

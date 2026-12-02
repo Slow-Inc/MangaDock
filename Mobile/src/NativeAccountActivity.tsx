@@ -12,9 +12,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { createAccountActivity } from "./account-activity.ts";
 import {
   notificationDestination,
@@ -224,7 +224,7 @@ export function NativeAccountActivity({
                       styles.card,
                       !item.read && {
                         borderColor: design.primary,
-                        backgroundColor: "#6366f110",
+                        backgroundColor: design.accentTint,
                       },
                     ]}
                   >

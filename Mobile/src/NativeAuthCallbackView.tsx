@@ -12,10 +12,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import type { MobileRuntime } from "./runtime.ts";
 import { NativeBrand } from "./NativeDesign.tsx";
 import { design } from "./design.ts";
@@ -126,7 +125,7 @@ export function NativeAuthCallbackView({
                     password !== confirmation) && { opacity: 0.5 },
                 ]}
               >
-                <Text style={styles.text}>บันทึกรหัสผ่านใหม่</Text>
+                <Text style={styles.buttonText}>บันทึกรหัสผ่านใหม่</Text>
               </Pressable>
             </>
           )}
@@ -151,24 +150,42 @@ const styles = StyleSheet.create({
   content: { padding: 24, gap: 30, justifyContent: "center", flexGrow: 1 },
   card: {
     padding: 24,
-    borderRadius: 20,
-    backgroundColor: design.sheet,
+    borderRadius: 28,
+    backgroundColor: design.surface,
     borderWidth: 1,
     borderColor: design.border,
     gap: 16,
   },
   heading: { color: design.foreground, fontSize: 24, fontWeight: "700" },
   muted: { color: design.muted },
-  text: { color: design.foreground, textAlign: "center" },
+  text: { color: design.foreground, textAlign: "center", fontWeight: "600" },
+  buttonText: { color: design.background, textAlign: "center", fontWeight: "600" },
   input: {
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: design.border,
-    padding: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     color: design.foreground,
-    backgroundColor: design.surface,
+    backgroundColor: design.sheet,
   },
-  button: { borderRadius: 12, padding: 14, backgroundColor: design.primary },
-  secondary: { borderRadius: 12, padding: 14, backgroundColor: design.tint },
+  button: {
+    borderRadius: 999,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    justifyContent: "center",
+    backgroundColor: design.foreground,
+  },
+  secondary: {
+    borderRadius: 999,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    justifyContent: "center",
+    backgroundColor: design.surface,
+    borderWidth: 1,
+    borderColor: design.border,
+  },
   error: { color: design.error },
 });

@@ -11,10 +11,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { createPersonal, HistoryBook, LibraryTab } from "./personal.ts";
 import { NativeBookCard } from "./NativeDiscoveryView.tsx";
 import { design } from "./design.ts";
@@ -135,7 +135,11 @@ export function NativeLibraryView({
       onRefresh={() => void personal.load(state.tab)}
       keyExtractor={(book) => book.id}
       style={styles.root}
-      contentContainerStyle={{ padding: 16, gap: 24 }}
+      removeClippedSubviews
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={5}
+      contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 24 }}
       columnWrapperStyle={{ gap: 12 }}
       ListHeaderComponent={
         <View style={{ gap: 16 }}>

@@ -7,9 +7,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { createCommunity, ForumPost } from "./community.ts";
 import { NativeForumDetail } from "./NativeForumDetail.tsx";
 import { NativePostComposer } from "./NativePostComposer.tsx";
@@ -194,7 +194,11 @@ export function NativeCommunityView({
         data={state.items}
         keyExtractor={(post) => post.id}
         style={styles.root}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
+        removeClippedSubviews
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={5}
+        contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 12 }}
         ListHeaderComponent={
           <View style={{ gap: 16, marginBottom: 12 }}>
             <Chip

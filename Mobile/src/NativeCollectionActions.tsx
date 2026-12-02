@@ -3,9 +3,9 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { Book } from "./catalog.ts";
 import type { createPersonal, LibraryTab } from "./personal.ts";
 import { design } from "./design.ts";

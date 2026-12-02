@@ -11,9 +11,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { createProfiles } from "./profiles.ts";
 import type { MobileRuntime } from "./runtime.ts";
 import { design } from "./design.ts";

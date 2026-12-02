@@ -10,14 +10,14 @@ import {
   BackHandler,
   FlatList,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
@@ -29,8 +29,10 @@ import { NativeChapterList } from "./NativeChapterList.tsx";
 import { NativeWalletView } from "./NativeWalletView.tsx";
 import { createWallet } from "./wallet.ts";
 import { imageUri } from "./assets.ts";
+import { contentRatingBadge } from "./content-level.ts";
 import { recoverPaymentReading, resumeHistoryReading } from "./recovery.ts";
 import { design } from "./design.ts";
+import { stripMarkdown } from "./markdown-text.ts";
 import { NativeIcon, NativeTopBar } from "./NativeDesign.tsx";
 import { createDiscovery, type BrowseSelection } from "./discovery.ts";
 import {
@@ -82,6 +84,7 @@ export function NativeReadingView({
       apiOrigin: runtime.apiOrigin,
       deviceId: runtime.deviceId,
       fetch: runtime.fetch,
+      session: runtime.session,
     }),
   );
   const [reader] = useState(() =>
@@ -191,6 +194,11 @@ export function NativeReadingView({
   const library = useSyncExternalStore(catalog.subscribe, catalog.snapshot);
   const reading = useSyncExternalStore(reader.subscribe, reader.snapshot);
   const [query, setQuery] = useState("");
+  const [searchStatus, setSearchStatus] = useState<
+    "ongoing" | "completed" | undefined
+  >(undefined);
+  const [adultOnly, setAdultOnly] = useState(false);
+  const [coverLightboxUrl, setCoverLightboxUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -622,17 +630,49 @@ export function NativeReadingView({
               <Image
                 accessible={false}
                 source={{ uri: asset(library.book.covers[0].url) }}
-                blurRadius={24}
+                blurRadius={6}
+                fadeDuration={0}
                 style={styles.heroBackdrop}
               />
             )}
             {library.book.covers[0]?.url && (
-              <Image
-                accessibilityLabel={`ปก ${library.book.title}`}
-                source={{ uri: asset(library.book.covers[0].url) }}
-                style={styles.detailCover}
-              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`ขยายปก ${library.book.title}`}
+                onPress={() =>
+                  setCoverLightboxUrl(asset(library.book!.covers[0].url))
+                }
+              >
+                <Image
+                  accessibilityLabel={`ปก ${library.book.title}`}
+                  source={{ uri: asset(library.book.covers[0].url) }}
+                  style={styles.detailCover}
+                />
+              </Pressable>
             )}
+            {(() => {
+              const badge = contentRatingBadge(library.book.contentRating);
+              if (!badge) return null;
+              return (
+                <Text
+                  style={[
+                    styles.genre,
+                    {
+                      color:
+                        badge.tone === "danger"
+                          ? design.error
+                          : design.amberText,
+                      borderColor:
+                        badge.tone === "danger"
+                          ? design.error
+                          : design.amberBorder,
+                    },
+                  ]}
+                >
+                  {badge.label}
+                </Text>
+              );
+            })()}
             <Text style={styles.detailTitle}>
               {library.book.title || "รายละเอียดเรื่อง"}
             </Text>
@@ -662,7 +702,7 @@ export function NativeReadingView({
                 )
               }
             >
-              <NativeIcon name="book" color="#08090d" />
+              <NativeIcon name="book" color={design.background} />
               <Text style={styles.readText}>
                 {library.chapters.length
                   ? `อ่านตอนที่ ${library.chapters[0].chapterNumber ?? "พิเศษ"}`
@@ -686,7 +726,7 @@ export function NativeReadingView({
             />
             <Text style={styles.sectionTitle}>เรื่องย่อ</Text>
             <Text style={styles.description}>
-              {library.book.description || "ยังไม่มีเรื่องย่อ"}
+              {stripMarkdown(library.book.description) || "ยังไม่มีเรื่องย่อ"}
             </Text>
             <NativeReportButton
               key={`report:${library.book.id}`}
@@ -778,7 +818,12 @@ export function NativeReadingView({
                 returnKeyType="search"
                 onSubmitEditing={() => {
                   setSearched(true);
-                  void run(() => catalog.search(query.trim()));
+                  void run(() =>
+                    catalog.search(query.trim(), {
+                      status: searchStatus,
+                      adultOnly,
+                    }),
+                  );
                 }}
               />
             </View>
@@ -787,16 +832,92 @@ export function NativeReadingView({
               disabled={busy}
               onPress={() => {
                 setSearched(true);
-                void run(() => catalog.search(query.trim()));
+                void run(() =>
+                  catalog.search(query.trim(), {
+                    status: searchStatus,
+                    adultOnly,
+                  }),
+                );
               }}
               style={[styles.readButton, busy && { opacity: 0.5 }]}
             >
               <Text style={styles.readText}>ค้นหา</Text>
             </Pressable>
           </View>
+          <View style={styles.filterRow}>
+            {(
+              [
+                [undefined, "ทั้งหมด"],
+                ["ongoing", "ยังไม่จบ"],
+                ["completed", "จบแล้ว"],
+              ] as const
+            ).map(([statusValue, label]) => {
+              const active = searchStatus === statusValue;
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    setSearchStatus(statusValue);
+                    if (searched || query.trim()) {
+                      setSearched(true);
+                      void run(() =>
+                        catalog.search(query.trim(), {
+                          status: statusValue,
+                          adultOnly,
+                        }),
+                      );
+                    }
+                  }}
+                  style={[styles.filterPill, active && styles.filterPillActive]}
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      active && styles.filterTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: adultOnly }}
+              onPress={() => {
+                const next = !adultOnly;
+                setAdultOnly(next);
+                if (searched || query.trim()) {
+                  setSearched(true);
+                  void run(() =>
+                    catalog.search(query.trim(), {
+                      status: searchStatus,
+                      adultOnly: next,
+                    }),
+                  );
+                }
+              }}
+              style={[styles.filterPill, adultOnly && styles.filterPillActive]}
+            >
+              <Text
+                style={[
+                  styles.filterText,
+                  adultOnly && styles.filterTextActive,
+                ]}
+              >
+                เฉพาะ 18+
+              </Text>
+            </Pressable>
+          </View>
           <FlatList
             key={columns}
             numColumns={columns}
+            removeClippedSubviews
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={5}
             columnWrapperStyle={styles.gridRow}
             data={library.results}
             keyExtractor={(book) => book.id}
@@ -834,41 +955,96 @@ export function NativeReadingView({
                       : "ค้นหาเรื่องที่ชอบ แล้วเลือกตอนเพื่อเริ่มอ่าน"}
               </Text>
             }
-            renderItem={({ item }) => (
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void run(() => catalog.openBook(item.id))}
-                style={[styles.book, { maxWidth: coverWidth }]}
-              >
-                {item.thumbnail ? (
-                  <Image
-                    accessibilityLabel={`ปก ${item.title}`}
-                    source={{ uri: asset(item.thumbnail) }}
-                    style={styles.cover}
-                  />
-                ) : (
-                  <View style={[styles.cover, styles.emptyCover]}>
-                    <NativeIcon name="book" color={design.muted} size={32} />
+            renderItem={({ item }) => {
+              const badge = contentRatingBadge(item.contentRating);
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void run(() => catalog.openBook(item.id))}
+                  style={[styles.book, { maxWidth: coverWidth }]}
+                >
+                  <View style={styles.coverWrap}>
+                    {item.thumbnail ? (
+                      <Image
+                        accessibilityLabel={`ปก ${item.title}`}
+                        source={{ uri: asset(item.thumbnail) }}
+                        style={styles.cover}
+                      />
+                    ) : (
+                      <View style={[styles.cover, styles.emptyCover]}>
+                        <NativeIcon
+                          name="book"
+                          color={design.muted}
+                          size={32}
+                        />
+                      </View>
+                    )}
+                    {badge && (
+                      <View
+                        style={[
+                          styles.ratingBadge,
+                          badge.tone === "danger"
+                            ? styles.ratingDanger
+                            : styles.ratingAmber,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.ratingText,
+                            {
+                              color:
+                                badge.tone === "danger"
+                                  ? design.error
+                                  : design.amberText,
+                            },
+                          ]}
+                        >
+                          {badge.label}
+                        </Text>
+                      </View>
+                    )}
                   </View>
-                )}
-                <Text numberOfLines={2} style={styles.bookTitle}>
-                  {item.title}
-                </Text>
-                {item.authors?.[0] && (
-                  <Text numberOfLines={1} style={styles.bookAuthor}>
-                    {item.authors[0]}
+                  <Text numberOfLines={2} style={styles.bookTitle}>
+                    {item.title}
                   </Text>
-                )}
-                {item.categories?.[0] && (
-                  <Text numberOfLines={1} style={styles.bookGenre}>
-                    {item.categories[0]}
-                  </Text>
-                )}
-              </Pressable>
-            )}
+                  {item.authors?.[0] && (
+                    <Text numberOfLines={1} style={styles.bookAuthor}>
+                      {item.authors[0]}
+                    </Text>
+                  )}
+                  {item.categories?.[0] && (
+                    <Text numberOfLines={1} style={styles.bookGenre}>
+                      {item.categories[0]}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            }}
           />
         </View>
+      )}
+      {coverLightboxUrl && (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          onRequestClose={() => setCoverLightboxUrl(null)}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="ปิดภาพปกเต็มจอ"
+            onPress={() => setCoverLightboxUrl(null)}
+            style={styles.lightboxBackdrop}
+          >
+            <Image
+              source={{ uri: coverLightboxUrl }}
+              resizeMode="contain"
+              style={styles.lightboxImage}
+            />
+            <Text style={styles.lightboxHint}>แตะเพื่อปิด</Text>
+          </Pressable>
+        </Modal>
       )}
       {!library.book && reading.status === "closed" && (
         <NativeBottomNavigation tab={tab} onSelect={selectTab} />
@@ -936,11 +1112,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
-    borderColor: "rgba(255,255,255,0.15)",
+    borderColor: design.border,
     borderWidth: 1,
-    borderRadius: 16,
-    backgroundColor: design.tint,
+    borderRadius: 999,
+    backgroundColor: design.surface,
   },
+  filterRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  filterPill: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: design.border,
+    justifyContent: "center",
+  },
+  filterPillActive: {
+    backgroundColor: design.foreground,
+    borderColor: design.foreground,
+  },
+  filterText: { color: design.muted, fontSize: 12, fontWeight: "600" },
+  filterTextActive: { color: design.background },
   input: {
     flex: 1,
     color: design.foreground,
@@ -948,17 +1145,31 @@ const styles = StyleSheet.create({
     fontSize: 16,
     minHeight: 48,
   },
-  gridContent: { padding: 16, paddingTop: 8 },
+  gridContent: { padding: 16, paddingTop: 8, paddingBottom: 104 },
   gridRow: { gap: 12, marginBottom: 24 },
-  book: { flex: 1, maxWidth: "50%", gap: 6 },
+  book: { flex: 1, gap: 6 },
+  coverWrap: { position: "relative" },
   cover: {
     width: "100%",
     aspectRatio: 2 / 3,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: design.border,
     backgroundColor: design.tint,
   },
+  ratingBadge: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    backgroundColor: "rgba(11,11,13,0.85)",
+  },
+  ratingDanger: { borderColor: design.error },
+  ratingAmber: { borderColor: design.amberBorder },
+  ratingText: { fontSize: 10, fontWeight: "700" },
   emptyCover: { justifyContent: "center", alignItems: "center" },
   bookTitle: {
     color: design.foreground,
@@ -967,9 +1178,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   bookAuthor: { color: design.muted, fontSize: 12 },
-  bookGenre: { color: "#a5b4fc", fontSize: 12 },
+  bookGenre: { color: design.primary, fontSize: 12 },
   hero: {
-    backgroundColor: "#141414",
+    backgroundColor: design.surface,
     paddingHorizontal: 20,
     paddingTop: 28,
     paddingBottom: 24,
@@ -1004,13 +1215,29 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   genre: {
-    color: "#d4d4d8",
+    color: design.muted,
     fontSize: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-    borderRadius: 16,
-    paddingHorizontal: 8,
+    borderColor: design.border,
+    borderRadius: 999,
+    paddingHorizontal: 10,
     paddingVertical: 3,
+  },
+  lightboxBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+    gap: 16,
+  },
+  lightboxImage: {
+    width: "100%",
+    height: "80%",
+  },
+  lightboxHint: {
+    color: design.muted,
+    fontSize: 13,
   },
   readButton: {
     width: "100%",

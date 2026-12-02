@@ -40,7 +40,8 @@ export function createViewer(pageCount: number, initial?: ViewerState) {
     setDirection(direction: ViewerState['direction']) { publish({ ...state, direction }); },
     setZoom(zoom: number) { publish({ ...state, zoom: Math.max(1, Math.min(3, Number.isFinite(zoom) ? zoom : 1)) }); },
     patchRect(patch: { xPct: number; yPct: number; wPct: number; hPct: number }, width: number, height: number) {
-      return { left: width * patch.xPct / 100, top: height * patch.yPct / 100, width: width * patch.wPct / 100, height: height * patch.hPct / 100 };
+      // Backend sends xPct/yPct/wPct/hPct as 0–1 fractions (books.service toPatch; web multiplies by 100).
+      return { left: width * patch.xPct, top: height * patch.yPct, width: width * patch.wPct, height: height * patch.hPct };
     },
     visiblePages() {
       if (pageCount < 1) return [];

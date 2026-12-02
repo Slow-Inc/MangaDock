@@ -7,10 +7,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import type { MobileRuntime } from "./runtime.ts";
 import { NativeReadingView } from "./NativeReadingView.tsx";
 import { design } from "./design.ts";
@@ -378,7 +377,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.2)",
     marginBottom: 8,
   },
-  eyebrow: { color: "#a5b4fc", fontSize: 12, fontWeight: "700" },
+  eyebrow: { color: design.primary, fontSize: 12, fontWeight: "700" },
   title: { color: design.foreground, fontSize: 20, fontWeight: "900" },
   caption: { color: design.muted, fontSize: 12, lineHeight: 20 },
   label: {
@@ -390,25 +389,26 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: design.border,
-    borderRadius: 12,
-    backgroundColor: design.tint,
+    borderRadius: 999,
+    backgroundColor: design.surface,
     color: design.foreground,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 12,
     fontSize: 14,
     minHeight: 48,
   },
   button: {
     backgroundColor: design.auth,
-    minHeight: 48,
-    borderRadius: 12,
-    padding: 12,
+    minHeight: 44,
+    borderRadius: 999,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  buttonText: { color: design.foreground, fontSize: 14, fontWeight: "600" },
+  buttonText: { color: design.background, fontSize: 14, fontWeight: "600" },
   secondary: {
-    backgroundColor: design.tint,
+    backgroundColor: design.surface,
     borderColor: design.border,
     borderWidth: 1,
   },

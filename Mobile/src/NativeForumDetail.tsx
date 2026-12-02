@@ -8,15 +8,16 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  FlatList,
   Image,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { createForum, type ForumComment } from "./forum.ts";
 import { createReadingSocial } from "./reading-social.ts";
@@ -64,8 +65,10 @@ export function NativeForumDetail({
       title?: string;
       content: string;
     } | null>(null),
-    [image, setImage] = useState<string | null>(null),
+    [imageIndex, setImageIndex] = useState<number | null>(null),
     [revealed, setRevealed] = useState(false);
+  const { width: screenWidth } = useWindowDimensions();
+  const viewerList = useRef<FlatList<string>>(null);
   const pending = useRef(false),
     active = useRef(true);
   useEffect(() => {
@@ -185,11 +188,11 @@ export function NativeForumDetail({
                   {post.content}
                 </Text>
                 <View style={styles.row}>
-                  {post.imageUrls.map((url) => (
+                  {post.imageUrls.map((url, idx) => (
                     <Pressable
                       key={url}
-                      accessibilityLabel="ขยายรูปประกอบ"
-                      onPress={() => setImage(url)}
+                      accessibilityLabel={`ขยายรูปประกอบที่ ${idx + 1}`}
+                      onPress={() => setImageIndex(idx)}
                       style={{
                         width: post.imageUrls.length === 1 ? "100%" : "47%",
                       }}
@@ -373,18 +376,86 @@ export function NativeForumDetail({
         </View>
       </Modal>
       <Modal
-        visible={!!image}
-        onRequestClose={() => setImage(null)}
+        visible={imageIndex !== null && !!post?.imageUrls.length}
+        onRequestClose={() => setImageIndex(null)}
         animationType="fade"
       >
-        <SafeAreaView style={styles.root}>
-          {button("ปิดรูป", () => setImage(null))}
-          {image && (
-            <Image
-              source={{ uri: imageUri(image, runtime.apiOrigin) }}
-              resizeMode="contain"
-              style={{ flex: 1 }}
+        <SafeAreaView style={styles.viewerRoot}>
+          <View style={styles.viewerHeader}>
+            <Text style={styles.viewerCounter}>
+              {imageIndex !== null && post
+                ? `${imageIndex + 1} / ${post.imageUrls.length}`
+                : ""}
+            </Text>
+            {button("ปิดรูป", () => setImageIndex(null))}
+          </View>
+          {imageIndex !== null && post && (
+            <FlatList
+              ref={viewerList}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              data={post.imageUrls}
+              keyExtractor={(url, idx) => `${idx}-${url}`}
+              initialScrollIndex={Math.min(
+                imageIndex,
+                Math.max(0, post.imageUrls.length - 1),
+              )}
+              getItemLayout={(_, idx) => ({
+                length: screenWidth,
+                offset: screenWidth * idx,
+                index: idx,
+              })}
+              onMomentumScrollEnd={(event) => {
+                if (screenWidth <= 0) return;
+                const next = Math.round(
+                  event.nativeEvent.contentOffset.x / screenWidth,
+                );
+                setImageIndex(
+                  Math.max(0, Math.min(post.imageUrls.length - 1, next)),
+                );
+              }}
+              renderItem={({ item }) => (
+                <View style={{ width: screenWidth, flex: 1 }}>
+                  <Image
+                    source={{ uri: imageUri(item, runtime.apiOrigin) }}
+                    resizeMode="contain"
+                    style={{ flex: 1 }}
+                  />
+                </View>
+              )}
             />
+          )}
+          {imageIndex !== null && post && post.imageUrls.length > 1 && (
+            <View style={styles.viewerFooter}>
+              {button(
+                "‹ รูปก่อนหน้า",
+                () => {
+                  const next = Math.max(0, imageIndex - 1);
+                  setImageIndex(next);
+                  viewerList.current?.scrollToIndex({
+                    index: next,
+                    animated: true,
+                  });
+                },
+                imageIndex === 0,
+              )}
+              {button(
+                "รูปถัดไป ›",
+                () => {
+                  const next = Math.min(
+                    post.imageUrls.length - 1,
+                    imageIndex + 1,
+                  );
+                  setImageIndex(next);
+                  viewerList.current?.scrollToIndex({
+                    index: next,
+                    animated: true,
+                  });
+                },
+                imageIndex >= post.imageUrls.length - 1,
+              )}
+            </View>
           )}
         </SafeAreaView>
       </Modal>
@@ -436,5 +507,24 @@ const styles = StyleSheet.create({
     gap: 14,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+  },
+  viewerRoot: { flex: 1, backgroundColor: "#000" },
+  viewerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  viewerCounter: {
+    color: design.foreground,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  viewerFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
 });

@@ -1,5 +1,6 @@
 import { createApi } from "./api.ts";
 import type { Book } from "./catalog.ts";
+import type { createMobileSession } from "./session.ts";
 
 export type LandingRow = {
   id: string;
@@ -41,8 +42,19 @@ export function createDiscovery(options: {
   apiOrigin: string;
   deviceId: string;
   fetch: typeof globalThis.fetch;
+  session?: ReturnType<typeof createMobileSession>;
 }) {
   const api = createApi(options);
+  function authHeaders(): Promise<Record<string, string>> | undefined {
+    if (!options.session || options.session.snapshot().status !== "signedIn")
+      return undefined;
+    return options.session
+      .accessToken()
+      .then((token): Record<string, string> =>
+        token ? { Authorization: `Bearer ${token}` } : {},
+      )
+      .catch((): Record<string, string> => ({}));
+  }
   let state: DiscoveryState = {
     landing: null,
     homeLoading: false,
@@ -85,7 +97,13 @@ export function createDiscovery(options: {
       const signal = begin("home");
       publish({ ...state, homeLoading: true, homeError: null });
       try {
-        const landing = await api.json<Landing>("books/landing", { signal });
+        const auth = authHeaders();
+        const headers = auth ? await auth : undefined;
+        if (signal.aborted || current !== homeGeneration) return;
+        const landing = await api.json<Landing>("books/landing", {
+          signal,
+          headers,
+        });
         if (current !== homeGeneration) return;
         publish({ ...state, landing, homeLoading: false });
       } catch {
@@ -131,16 +149,19 @@ export function createDiscovery(options: {
           selection.tag !== "all"
         )
           query.set("tag", selection.tag);
+        const auth = authHeaders();
+        const headers = auth ? await auth : undefined;
+        if (signal.aborted || current !== browseGeneration) return;
         const listing =
           selection.kind === "genre"
             ? await api.json<Listing>(
                 `books/genre/${encodeURIComponent(selection.slug)}?${query}`,
-                { signal },
+                { signal, headers },
               )
             : (
                 await api.json<Record<ReleaseTab, Listing>>(
                   `books/new-releases?${query}`,
-                  { signal },
+                  { signal, headers },
                 )
               )[selection.tab];
         if (current !== browseGeneration) return;
@@ -162,9 +183,12 @@ export function createDiscovery(options: {
         related: { mangaId, items: [], loading: true, error: null },
       });
       try {
+        const auth = authHeaders();
+        const headers = auth ? await auth : undefined;
+        if (signal.aborted || current !== relatedGeneration) return;
         const items = await api.json<Book[]>(
           `books/${encodeURIComponent(mangaId)}/related?limit=10`,
-          { signal },
+          { signal, headers },
         );
         if (current !== relatedGeneration) return;
         publish({

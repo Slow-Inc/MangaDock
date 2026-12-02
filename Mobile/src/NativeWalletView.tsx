@@ -4,10 +4,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import type { createWallet } from "./wallet.ts";
 import type { PaymentContext } from "./wallet.ts";
 import { NativeQr } from "./NativeQr.tsx";
@@ -116,7 +115,7 @@ export function NativeWalletView({
         disabled && { opacity: 0.5 },
       ]}
     >
-      <Text style={[styles.buttonText, primary && { color: "#111116" }]}>
+      <Text style={[styles.buttonText, primary && { color: design.background }]}>
         {label}
       </Text>
     </Pressable>

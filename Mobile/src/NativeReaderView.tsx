@@ -14,12 +14,11 @@ import {
   PanResponder,
   Pressable,
   ScrollView,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
   type GestureResponderEvent,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import type { createReader } from "./reader.ts";
 import type { Chapter } from "./catalog.ts";
 import {
@@ -27,6 +26,7 @@ import {
   translationProgress,
   type Patch,
 } from "./translation.ts";
+import { stageLabel } from "./translation-stages.ts";
 import { createViewer } from "./viewer.ts";
 import { createApi } from "./api.ts";
 import { imageUri } from "./assets.ts";
@@ -611,20 +611,50 @@ export function NativeReaderView({
       {(error || translated.error) && (
         <Text
           accessibilityRole="alert"
-          style={{ color: "#fda4af", padding: 8 }}
+          style={{ color: design.error, padding: 8 }}
         >
           {error || translated.error}
         </Text>
       )}
-      {["running", "failed", "completed"].includes(translated.status) && (
-        <Text style={{ color: "#a78bfa", padding: 8 }}>
-          แปลแล้ว {progress.completed}/{progress.total} · ไม่สำเร็จ{" "}
-          {progress.failed} · รอผล {progress.pending} หน้า{" "}
-          {translated.stage
-            ? `· หน้า ${translated.stage.pageIndex + 1} ${translated.stage.stage}`
-            : ""}
-        </Text>
-      )}
+      {["running", "failed", "completed"].includes(translated.status) && (() => {
+        const info = stageLabel(translated.stage?.stage);
+        return (
+          <View
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              backgroundColor: design.surface,
+              borderBottomWidth: 1,
+              borderBottomColor: design.border,
+              gap: 6,
+            }}
+          >
+            <Text style={{ color: design.foreground, fontSize: 12 }}>
+              แปลแล้ว {progress.completed}/{progress.total} · ไม่สำเร็จ{" "}
+              {progress.failed} · รอผล {progress.pending} หน้า
+              {translated.stage
+                ? ` · หน้า ${translated.stage.pageIndex + 1} ${info ? `${info.text} (${info.step}/${info.total})` : translated.stage.stage}`
+                : ""}
+            </Text>
+            {translated.status === "running" && info && (
+              <View style={{ flexDirection: "row", gap: 4 }}>
+                {Array.from({ length: info.total }, (_, stepIndex) => (
+                  <View
+                    key={stepIndex}
+                    style={{
+                      flex: 1,
+                      height: 3,
+                      borderRadius: 999,
+                      backgroundColor:
+                        stepIndex < info.step ? design.primary : design.tint,
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        );
+      })()}
       {translated.status === "interrupted" && (
         <Text style={{ color: "#aaa", padding: 8 }}>
           หยุดรับผลแล้ว กรุณากดแปลใหม่เมื่อพร้อม
@@ -658,6 +688,8 @@ export function NativeReaderView({
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           windowSize={5}
+          removeClippedSubviews
+          updateCellsBatchingPeriod={50}
           scrollEventThrottle={32}
           onLayout={(event) => {
             viewport.current.height = event.nativeEvent.layout.height;

@@ -1,4 +1,5 @@
 import React, {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -12,10 +13,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "./NativeText.tsx";
 import type { Book } from "./catalog.ts";
 import type {
   BrowseSelection,
@@ -23,6 +24,7 @@ import type {
   ReleaseTab,
 } from "./discovery.ts";
 import { imageUri } from "./assets.ts";
+import { contentRatingBadge } from "./content-level.ts";
 import { design } from "./design.ts";
 import { NativeIcon } from "./NativeDesign.tsx";
 
@@ -54,6 +56,8 @@ const tabs: Array<[ReleaseTab, string]> = [
 ];
 export type DiscoveryScreen = "home" | "new" | "categories";
 type Discovery = ReturnType<typeof createDiscovery>;
+const RANKED_COVER_WIDTH = 96;
+const RANKED_NUMBER_WIDTH = 72;
 type CardProps = {
   book: Book;
   apiOrigin: string;
@@ -61,7 +65,7 @@ type CardProps = {
   width?: number;
 };
 
-export function NativeBookCard({
+export const NativeBookCard = memo(function NativeBookCard({
   book,
   apiOrigin,
   onBook,
@@ -76,6 +80,7 @@ export function NativeBookCard({
   try {
     uri = imageUri(book.thumbnailLocal || book.thumbnail, apiOrigin);
   } catch {}
+  const badge = contentRatingBadge(book.contentRating);
   return (
     <Pressable
       accessibilityRole="button"
@@ -83,17 +88,42 @@ export function NativeBookCard({
       onPress={() => onBook(book.id)}
       style={{ width, gap: 8 }}
     >
-      {uri && !failed && book.thumbnailCached !== false ? (
-        <Image
-          source={{ uri }}
-          onError={() => setFailed(true)}
-          style={styles.cover}
-        />
-      ) : (
-        <View style={[styles.cover, styles.emptyCover]}>
-          <NativeIcon name="book" color={design.muted} size={28} />
-        </View>
-      )}
+      <View style={styles.coverWrap}>
+        {uri && !failed && book.thumbnailCached !== false ? (
+          <Image
+            source={{ uri }}
+            fadeDuration={0}
+            onError={() => setFailed(true)}
+            style={styles.cover}
+          />
+        ) : (
+          <View style={[styles.cover, styles.emptyCover]}>
+            <NativeIcon name="book" color={design.muted} size={28} />
+          </View>
+        )}
+        {badge && (
+          <View
+            style={[
+              styles.ratingBadge,
+              badge.tone === "danger"
+                ? styles.ratingDanger
+                : styles.ratingAmber,
+            ]}
+          >
+            <Text
+              style={[
+                styles.ratingText,
+                {
+                  color:
+                    badge.tone === "danger" ? design.error : design.amberText,
+                },
+              ]}
+            >
+              {badge.label}
+            </Text>
+          </View>
+        )}
+      </View>
       <Text numberOfLines={2} style={styles.bookTitle}>
         {book.title}
       </Text>
@@ -109,7 +139,7 @@ export function NativeBookCard({
       )}
     </Pressable>
   );
-}
+});
 
 export function NativeBookRow({
   title,
@@ -143,18 +173,26 @@ export function NativeBookRow({
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
+        removeClippedSubviews
+        initialNumToRender={5}
+        maxToRenderPerBatch={6}
+        windowSize={5}
         data={books}
         keyExtractor={(book) => book.id}
-        contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}
+        contentContainerStyle={{ gap: ranked ? 16 : 12, paddingHorizontal: 16 }}
         renderItem={({ item, index }) =>
           ranked ? (
             <View style={styles.ranked}>
-              <Text style={styles.rank}>{index + 1}</Text>
+              <View style={styles.rankCover}>
+                <Text numberOfLines={1} style={styles.rank}>
+                  {index + 1}
+                </Text>
+              </View>
               <NativeBookCard
                 book={item}
                 apiOrigin={apiOrigin}
                 onBook={onBook}
-                width={96}
+                width={RANKED_COVER_WIDTH}
               />
             </View>
           ) : (
@@ -176,10 +214,11 @@ function Hero({
   onBook(id: string): void;
 }) {
   const [index, setIndex] = useState(0);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const list = useRef<FlatList<Book>>(null);
   const active = useRef(AppState.currentState === "active");
   const pageWidth = width - 32;
+  const coverWidth = Math.min(pageWidth * 0.88, 320, height * 0.6 * (2 / 3));
   useEffect(() => {
     const listener = AppState.addEventListener("change", (state) => {
       active.current = state === "active";
@@ -209,6 +248,10 @@ function Hero({
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        removeClippedSubviews
+        initialNumToRender={5}
+        maxToRenderPerBatch={6}
+        windowSize={5}
         data={books}
         keyExtractor={(book) => book.id}
         onMomentumScrollEnd={(event) =>
@@ -233,7 +276,7 @@ function Hero({
                 accessibilityRole="button"
                 accessibilityLabel={`ดูรายละเอียด ${item.title}`}
                 onPress={() => onBook(item.id)}
-                style={[styles.hero, { width: pageWidth * 0.88 }]}
+                style={[styles.hero, { width: coverWidth }]}
               >
                 {uri && item.thumbnailCached !== false && (
                   <Image
@@ -242,17 +285,7 @@ function Hero({
                     resizeMode="cover"
                   />
                 )}
-                <View pointerEvents="none" style={styles.heroShade}>
-                  {Array.from({ length: 20 }, (_, step) => (
-                    <View
-                      key={step}
-                      style={{
-                        flex: 1,
-                        backgroundColor: `rgba(0,0,0,${step * 0.045})`,
-                      }}
-                    />
-                  ))}
-                </View>
+                <View pointerEvents="none" style={styles.heroShade} />
                 <Text numberOfLines={3} style={styles.heroTitle}>
                   {item.title}
                 </Text>
@@ -374,7 +407,7 @@ export function NativeDiscoveryView({
     return (
       <ScrollView
         style={styles.root}
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: 104 }}
       >
         {state.homeLoading && (
           <ActivityIndicator
@@ -541,7 +574,11 @@ export function NativeDiscoveryView({
       style={styles.root}
       numColumns={columns}
       keyExtractor={(book) => book.id}
-      contentContainerStyle={{ padding: 16, gap: 24 }}
+      removeClippedSubviews
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={5}
+      contentContainerStyle={{ padding: 16, paddingBottom: 104, gap: 24 }}
       columnWrapperStyle={{ gap: 12 }}
       ListHeaderComponent={header}
       ListEmptyComponent={
@@ -638,14 +675,28 @@ export function NativeRelatedView({
 }
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: design.background },
+  coverWrap: { position: "relative" },
   cover: {
     width: "100%",
     aspectRatio: 2 / 3,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: design.border,
     backgroundColor: design.tint,
   },
+  ratingBadge: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    backgroundColor: "rgba(11,11,13,0.85)",
+  },
+  ratingDanger: { borderColor: design.error },
+  ratingAmber: { borderColor: design.amberBorder },
+  ratingText: { fontSize: 10, fontWeight: "700" },
   emptyCover: { alignItems: "center", justifyContent: "center" },
   bookTitle: {
     color: design.foreground,
@@ -670,12 +721,21 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   more: { minHeight: 44, justifyContent: "center" },
-  ranked: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  ranked: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  rankCover: {
+    width: RANKED_NUMBER_WIDTH,
+    height: RANKED_COVER_WIDTH * (3 / 2),
+    justifyContent: "flex-end",
+    alignItems: "flex-end",
+  },
   rank: {
-    color: "#ffffff33",
+    color: design.subtle,
     fontSize: 60,
+    lineHeight: 62,
     fontWeight: "900",
-    marginBottom: 55,
+    fontVariant: ["tabular-nums"],
+    textAlign: "right",
+    includeFontPadding: false,
   },
   heroSection: { paddingHorizontal: 16, paddingTop: 16 },
   hero: {
@@ -691,6 +751,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: "40%",
+    experimental_backgroundImage:
+      "linear-gradient(to bottom, rgba(11,11,13,0), rgba(11,11,13,0.5), rgba(11,11,13,0.9))",
   },
   heroTitle: {
     color: design.foreground,
@@ -710,13 +772,15 @@ const styles = StyleSheet.create({
   notice: { color: design.muted, padding: 16, gap: 8 },
   loading: { padding: 16 },
   chip: {
-    minHeight: 44,
+    minHeight: 40,
     justifyContent: "center",
     paddingHorizontal: 14,
-    borderRadius: 24,
-    backgroundColor: design.tint,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: design.border,
+    backgroundColor: "transparent",
   },
-  activeChip: { backgroundColor: design.foreground },
+  activeChip: { backgroundColor: design.foreground, borderColor: design.foreground },
   genres: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   error: { color: design.error, lineHeight: 22 },
   pagination: {

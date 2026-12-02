@@ -9,10 +9,9 @@ import {
   Alert,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import * as WebBrowser from "expo-web-browser";
 import { createSecurity } from "./security.ts";
 import type { MobileRuntime } from "./runtime.ts";

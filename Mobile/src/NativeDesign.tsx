@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./NativeText.tsx";
 import { design } from "./design.ts";
 
 const icons = {
@@ -119,7 +120,7 @@ export function NativeTopBar({
 }
 const styles = StyleSheet.create({
   header: {
-    height: 64,
+    height: 60,
     paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: design.amberTint,
-    borderColor: "rgba(245,158,11,0.3)",
+    borderColor: design.amberBorder,
     borderWidth: 1,
   },
   coinText: { color: design.amberText, fontSize: 12, fontWeight: "600" },

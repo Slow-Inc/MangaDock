@@ -1,4 +1,6 @@
 import { createApi } from "./api.ts";
+import type { ContentRating } from "./content-level.ts";
+import type { createMobileSession } from "./session.ts";
 
 export type Book = {
   id: string;
@@ -9,6 +11,7 @@ export type Book = {
   description?: string;
   authors?: string[];
   categories?: string[];
+  contentRating?: ContentRating;
 };
 export type Chapter = {
   id: string;
@@ -37,10 +40,16 @@ export type BookDetail = {
   authors: string[];
   genres: string[];
   description?: string;
+  contentRating?: ContentRating;
   covers: Array<{ url: string }>;
+};
+export type SearchFilters = {
+  adultOnly?: boolean;
+  status?: "ongoing" | "completed" | "hiatus";
 };
 export type CatalogState = {
   query: string;
+  filters: SearchFilters;
   results: Book[];
   total: number;
   book: BookDetail | null;
@@ -51,15 +60,37 @@ export function createCatalog(options: {
   apiOrigin: string;
   deviceId: string;
   fetch: typeof globalThis.fetch;
+  session?: ReturnType<typeof createMobileSession>;
 }) {
   let state: CatalogState = {
     query: "",
+    filters: {},
     results: [],
     total: 0,
     book: null,
     chapters: [],
   };
   const api = createApi(options);
+  async function authHeaders(): Promise<Record<string, string>> {
+    if (!options.session || options.session.snapshot().status !== "signedIn")
+      return {};
+    try {
+      const token = await options.session.accessToken();
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    } catch {
+      return {};
+    }
+  }
+  function searchUrl(query: string, offsetValue: number, filters: SearchFilters) {
+    const params = new URLSearchParams({
+      q: query,
+      limit: "30",
+      offset: String(offsetValue),
+    });
+    if (filters.status) params.set("status", filters.status);
+    if (filters.adultOnly) params.set("adult", "only");
+    return `books/search?${params.toString()}`;
+  }
   let generation = 0;
   let offset = 0;
   let loadingMore: Promise<void> | null = null;
@@ -94,8 +125,10 @@ export function createCatalog(options: {
       if (offset >= state.total) return Promise.resolve();
       const current = generation;
       loadingMore = (async () => {
+        const headers = await authHeaders();
         const response = await api.json<{ items: Book[]; total: number }>(
-          `books/search?q=${encodeURIComponent(state.query)}&limit=30&offset=${offset}`,
+          searchUrl(state.query, offset, state.filters),
+          { headers },
         );
         if (current !== generation) return;
         offset += response.items.length;
@@ -115,10 +148,11 @@ export function createCatalog(options: {
     },
     async openBook(id: string) {
       const current = ++generation;
+      const headers = await authHeaders();
       const [book, original, versions] = await Promise.all([
-        api.json<BookDetail>(`books/manga/${encodeURIComponent(id)}`),
-        api.json<Chapter[]>(`books/manga/${encodeURIComponent(id)}/chapters`),
-        api.json<Version[]>(`versions/title/${encodeURIComponent(id)}`),
+        api.json<BookDetail>(`books/manga/${encodeURIComponent(id)}`, { headers }),
+        api.json<Chapter[]>(`books/manga/${encodeURIComponent(id)}/chapters`, { headers }),
+        api.json<Version[]>(`versions/title/${encodeURIComponent(id)}`, { headers }),
       ]);
       const uploaded: Chapter[] = versions
         .filter(
@@ -152,16 +186,19 @@ export function createCatalog(options: {
         publish({ ...state, book, chapters });
       }
     },
-    async search(query: string) {
+    async search(query: string, filters: SearchFilters = {}) {
       const current = ++generation;
+      const headers = await authHeaders();
       const response = await api.json<{ items: Book[]; total: number }>(
-        `books/search?q=${encodeURIComponent(query)}&limit=30&offset=0`,
+        searchUrl(query, 0, filters),
+        { headers },
       );
       if (current === generation) {
         offset = response.items.length;
         publish({
           ...state,
           query,
+          filters,
           results: response.items,
           total: response.total,
         });

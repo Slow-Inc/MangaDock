@@ -1,4 +1,4 @@
-import { createApi } from "./api.ts";
+import { ApiError, createApi } from "./api.ts";
 import type { createMobileSession } from "./session.ts";
 import type { CommentContext } from "./reading-social.ts";
 export function createTranslationFeedback(options: {
@@ -74,10 +74,14 @@ export function createTranslationFeedback(options: {
       current,
     );
     if (!response) return;
-    const result = (await response.json()) as {
-      pageNumber: number;
-      vote: 1 | -1;
-    } | null;
+    // No vote yet: the backend returns null, which NestJS sends as an empty 200 body.
+    const body = await response.text();
+    let result: { pageNumber: number; vote: 1 | -1 } | null = null;
+    try {
+      if (body.trim()) result = JSON.parse(body);
+    } catch {
+      throw new ApiError(502, "ข้อมูลจากบริการไม่ถูกต้อง กรุณาลองอีกครั้ง");
+    }
     if (current !== generation) return;
     if (
       result &&

@@ -12,10 +12,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "./NativeText.tsx";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { createStaff } from "./staff.ts";
 import type { MobileRuntime } from "./runtime.ts";
@@ -724,7 +723,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 12,
-    backgroundColor: "#141414",
+    backgroundColor: design.surface,
     borderBottomWidth: 1,
     borderColor: design.border,
   },
